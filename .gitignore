@@ -1,0 +1,25 @@
+# Build outputs - Python
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+
+# Virtual environments
+.venv/
+
+# Secrets and runtime state
+.env
+moneyfollow.db
+moneyfollow.db-shm
+moneyfollow.db-wal
+
+# Testing / Coverage
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Claude
+.claude/

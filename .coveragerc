@@ -1,0 +1,7 @@
+[run]
+source = moneyfollow
+
+[report]
+omit =
+    src/moneyfollow/__main__.py
+    src/moneyfollow/cli.py

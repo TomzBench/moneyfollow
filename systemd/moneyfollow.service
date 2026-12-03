@@ -1,0 +1,13 @@
+[Unit]
+Description=moneyfollow: X filtered stream to Discord, with a local web UI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/home/thomas/git/feed
+ExecStart=/home/thomas/git/feed/.venv/bin/moneyfollow
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,29 @@
+[project]
+name = "moneyfollow"
+version = "0.1.0"
+description = "Follow X accounts over the filtered stream and alert a Discord webhook on every post"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+moneyfollow = "moneyfollow.cli:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13.0",
+    "pyright>=1.1.408",
+    "pytest>=9.0.2",
+    "pytest-cov>=6.0",
+    "ruff>=0.8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/moneyfollow"]

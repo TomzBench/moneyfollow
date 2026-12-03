@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>moneyfollow</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --muted: #888; --ok: #2a9d5c; --bad: #d1495b; }
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 28px 0 8px; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #status { margin-left: auto; font-size: 13px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); margin-right: 6px; }
+  .dot.ok { background: var(--ok); }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; padding: 8px 10px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+  button { padding: 8px 12px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+  button:hover { border-color: currentColor; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  li .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .muted { color: var(--muted); font-size: 13px; }
+  #error { color: var(--bad); min-height: 1.5em; font-size: 13px; margin: 6px 0 0; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>moneyfollow</h1>
+  <button id="test" type="button">Send test alert</button>
+  <span id="status"></span>
+</header>
+
+<h2>Accounts</h2>
+<form id="add">
+  <input id="handle" placeholder="@handle" autocomplete="off" required>
+  <button>Follow</button>
+</form>
+<p id="error"></p>
+<ul id="accounts"></ul>
+
+<h2>Recent alerts</h2>
+<ul id="alerts"></ul>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+async function api(method, path, body) {
+  const res = await fetch(path, {
+    method,
+    headers: body ? {"Content-Type": "application/json"} : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    const detail = await res.json().then(j => j.detail).catch(() => null);
+    throw new Error(typeof detail === "string" ? detail : `Request failed (${res.status})`);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+async function act(fn) {
+  $("error").textContent = "";
+  try { await fn(); } catch (e) { $("error").textContent = e.message; }
+  refresh();
+}
+
+async function refresh() {
+  try {
+    const [status, accounts, alerts] = await Promise.all([
+      api("GET", "/api/status"), api("GET", "/api/accounts"), api("GET", "/api/alerts?limit=30"),
+    ]);
+    $("status").replaceChildren(
+      el("span", {className: "dot" + (status.state === "connected" ? " ok" : "")}),
+      `stream ${status.state}`);
+    $("status").title = status.last_error ? `Last error: ${status.last_error}` : "";
+
+    $("accounts").replaceChildren(...accounts.map(a => el("li", {},
+      el("a", {className: "grow", href: `https://x.com/${a.username}`, target: "_blank", rel: "noopener"}, `@${a.username}`),
+      el("span", {className: "muted"}, `since ${a.added_at.slice(0, 10)}`),
+      el("button", {type: "button", onclick: () => act(() => api("DELETE", `/api/accounts/${a.handle}`))}, "Remove"),
+    )));
+    if (!accounts.length) $("accounts").append(el("li", {className: "muted"}, "Not following anyone yet."));
+
+    $("alerts").replaceChildren(...alerts.map(a => el("li", {},
+      el("span", {className: "grow"},
+        el("a", {href: a.url, target: "_blank", rel: "noopener"}, `@${a.handle} ${a.kind}`),
+        ` ${a.text}`),
+      el("span", {className: "muted"}, a.delivered_at ? (a.created_at || "").slice(0, 16).replace("T", " ") : "pending"),
+    )));
+    if (!alerts.length) $("alerts").append(el("li", {className: "muted"}, "No alerts yet."));
+  } catch (e) {
+    $("status").replaceChildren(el("span", {className: "dot"}), "server unreachable");
+  }
+}
+
+$("add").addEventListener("submit", e => {
+  e.preventDefault();
+  const handle = $("handle").value;
+  act(async () => { await api("POST", "/api/accounts", {handle}); $("handle").value = ""; });
+});
+$("test").addEventListener("click", () => act(() => api("POST", "/api/test-alert")));
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
