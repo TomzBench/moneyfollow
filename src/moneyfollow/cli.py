@@ -6,10 +6,15 @@ import uvicorn
 
 from .app import create_app
 from .config import Settings
+from .discord import allowed_mentions
 
 
 def main() -> None:
     settings = Settings.from_env()  # fail fast on missing config
+    try:
+        allowed_mentions(settings.discord_mention.strip())
+    except ValueError as e:
+        raise SystemExit(str(e)) from None
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",

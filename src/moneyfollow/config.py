@@ -19,6 +19,9 @@ def load_dotenv(path: Path = Path(".env")) -> None:
 class Settings:
     x_bearer_token: str
     discord_webhook_url: str
+    # Prefixed to every alert so Discord pushes it: @here, @everyone,
+    # <@USER_ID> or <@&ROLE_ID>. Empty pings nobody.
+    discord_mention: str = ""
     db_path: str = "moneyfollow.db"
     host: str = "127.0.0.1"
     port: int = 8787
@@ -41,6 +44,7 @@ class Settings:
         return cls(
             x_bearer_token=env["X_BEARER_TOKEN"],
             discord_webhook_url=env["DISCORD_WEBHOOK_URL"],
+            discord_mention=env.get("DISCORD_MENTION", ""),
             db_path=env.get("MONEYFOLLOW_DB", cls.db_path),
             host=env.get("MONEYFOLLOW_HOST", cls.host),
             port=int(env.get("MONEYFOLLOW_PORT", cls.port)),

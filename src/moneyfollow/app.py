@@ -37,7 +37,9 @@ def create_app(watcher: Watcher | None = None) -> FastAPI:
         settings = Settings.from_env()
         store = Store(settings.db_path)
         x = XClient(settings.x_bearer_token)
-        notifier = DiscordNotifier(settings.discord_webhook_url)
+        notifier = DiscordNotifier(
+            settings.discord_webhook_url, settings.discord_mention
+        )
         app.state.watcher = Watcher(store, x, notifier, settings)
         app.state.watcher.start()
         try:
